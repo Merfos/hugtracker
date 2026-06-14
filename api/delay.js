@@ -1,4 +1,9 @@
-import { kv } from '@vercel/kv';
+import { Redis } from '@upstash/redis';
+
+const redis = new Redis({
+  url: process.env.KV_REST_API_URL || '',
+  token: process.env.KV_REST_API_TOKEN || '',
+});
 
 export default async function handler(req, res) {
   // CORS headers
@@ -19,7 +24,7 @@ export default async function handler(req, res) {
 
   if (req.method === 'GET') {
     try {
-      const delayMinutes = await kv.get('train_delayMinutes') || 0;
+      const delayMinutes = await redis.get('train_delayMinutes') || 0;
       return res.status(200).json({ delayMinutes });
     } catch (e) {
       return res.status(500).json({ error: 'Failed to read from KV' });
@@ -31,7 +36,7 @@ export default async function handler(req, res) {
       const { amount } = req.body || {};
       if (typeof amount === 'number') {
         // Atomic increment using Redis INCRBY
-        const newDelay = await kv.incrby('train_delayMinutes', amount);
+        const newDelay = await redis.incrby('train_delayMinutes', amount);
         return res.status(200).json({ delayMinutes: newDelay });
       }
       return res.status(400).json({ error: 'Invalid amount' });
